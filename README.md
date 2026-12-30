@@ -48,9 +48,70 @@ Line `L2` has no shipment ID. Filtering it out would hide one unit. Check whethe
 
 For a report with source row numbers, I sell [CSV Quantity Check Pack](https://zhangster573.gumroad.com/l/csv-quantity-check?utm_source=github&utm_medium=referral&utm_campaign=fba_snapshot_2026) for USD 29 once. It compares two prepared CSVs by exact order ID and SKU using Python 3.10+. You select the rows and map the columns first. It has no Amazon connection.
 
+## Does a gzip response fit in 64 KiB?
+
+A game client has a 65,536-byte limit for a decoded message. In this test, a 96-byte gzip sample expanded to exactly that size. A 97-byte sample went one byte over.
+
+When the buffer fills, read one more decoded byte. End of stream means an exact fit. Another byte means the message is too large.
+
+<details>
+<summary>Run the C# example locally in PowerShell 7.7</summary>
+
+Paste this into a fresh PowerShell window. It creates two blocks of zeros in memory. It makes no network calls.
+
+```powershell
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.IO.Compression;
+
+public static class GzipLimit
+{
+    public static int Count(byte[] compressed, int limit)
+    {
+        if (limit < 0) throw new ArgumentOutOfRangeException(nameof(limit));
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        byte[] buffer = new byte[4096];
+        int total = 0;
+        while (total < limit)
+        {
+            int n = gzip.Read(buffer, 0, Math.Min(buffer.Length, limit - total));
+            if (n == 0) return total;
+            total += n;
+        }
+        if (gzip.ReadByte() != -1)
+            throw new InvalidDataException("Decoded body exceeds limit");
+        return total;
+    }
+
+    public static byte[] Sample(int size)
+    {
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionMode.Compress))
+            gzip.Write(new byte[size], 0, size);
+        return output.ToArray();
+    }
+}
+'@
+
+$small = [GzipLimit]::Sample(65536)
+$large = [GzipLimit]::Sample(65537)
+[GzipLimit]::Count($small, 65536)
+[GzipLimit]::Count($large, 65536)
+```
+
+[GZipStream.Read can return fewer bytes than requested](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/6.0/partial-byte-reads-in-streams). That’s why the loop keeps going after a short read.
+
+The first call returns `65536`. The second deliberately raises `Decoded body exceeds limit`. Compressed sizes can vary across runtimes. This counts decoded bytes only. A real client also needs timeouts and a limit on incoming data.
+
+Tested on Windows with PowerShell 7.7.0 and .NET 11.0.0. This example uses the standard library and runs independently of my client.
+
+</details>
+
 ## Current development
 
-Native C# and C++ network clients, with Java, Python and Go server components. The current commercial versions are Windows early previews with selected checks. Unreal Engine and Unity IL2CPP acceptance remain unfinished.
+I sell the [Native Network Client Pack](https://zhangster573.gumroad.com/l/native-network-client-pack?utm_source=github&utm_medium=referral&utm_campaign=gzip_cap_2026) for USD 29 once. This Windows early preview includes Unity C# and C++ client code for your existing server. Its HTTP/1.1 sample lets you set a response limit. Selected Windows Unity Editor, Win64 Mono and C++ checks passed. Unreal Engine builds and Unity IL2CPP remain unverified.
 
 [Software tools and their current requirements](https://zhangster573.gumroad.com/) — my commercial downloads. Their product pages describe what is included and what was tested.
 
