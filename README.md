@@ -54,6 +54,8 @@ A game client has a 65,536-byte limit for a decoded message. In this test, a 96-
 
 When the buffer fills, read one more decoded byte. End of stream means an exact fit. Another byte means the message is too large.
 
+For plain text, [check the UTF-8 byte count in your browser](https://consignment-one-sale-trial-2026.xiaoliuliang2024.chatgpt.site/network-suite/). Try replacing `Harbor` with `港湾`. Both names take six bytes, even though one has six letters and the other has two characters. The checker counts the text before compression.
+
 <details>
 <summary>Run the C# example locally in PowerShell 7.7</summary>
 
