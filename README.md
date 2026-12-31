@@ -46,6 +46,37 @@ Line `L2` has no shipment ID. Filtering it out would hide one unit. Check whethe
 
 </details>
 
+<details>
+<summary>Try the same shipment in your browser without SQL</summary>
+
+Open the [free CSV check](https://consignment-one-sale-trial-2026.xiaoliuliang2024.chatgpt.site/csv-sample-check/#paste) in another tab. Use these fictional rows.
+
+Paste the order into **Order lines** and leave it there for both checks.
+
+```text
+order_id,sku,ordered_qty
+DEMO-1,MUG,2
+```
+
+Paste the first export into **Warehouse records**. Click **Compare rows**. The order calls for two mugs. The warehouse has recorded one so far.
+
+```text
+shipment_line_id,order_id,sku,shipped_qty
+L1,DEMO-1,MUG,1
+```
+
+Replace everything in **Warehouse records** with the later export. Click **Compare rows** again.
+
+```text
+shipment_line_id,order_id,sku,shipped_qty
+L1,DEMO-1,MUG,1
+L2,DEMO-1,MUG,1
+```
+
+Now both totals are two. Why the warning? Each line records one mug. Check the packing records before treating those lines as separate shipments. If you combine the data rows from both exports, the check stops because `L1` appears twice.
+
+</details>
+
 For a report with source row numbers, I sell [CSV Quantity Check Pack](https://zhangster573.gumroad.com/l/csv-quantity-check?utm_source=github&utm_medium=referral&utm_campaign=fba_snapshot_2026) for USD 29 once. It compares two prepared CSVs by exact order ID and SKU using Python 3.10+. You select the rows and map the columns first. It has no Amazon connection.
 
 ## Does a gzip response fit in 64 KiB?
